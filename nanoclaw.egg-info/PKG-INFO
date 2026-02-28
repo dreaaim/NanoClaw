@@ -1,0 +1,75 @@
+Metadata-Version: 2.4
+Name: nanoclaw
+Version: 0.1.0
+Summary: A Python project for [project description]
+Home-page: https://github.com/yourusername/nanoclaw
+Author: Your Name
+Author-email: your.email@example.com
+Classifier: Programming Language :: Python :: 3
+Classifier: License :: OSI Approved :: MIT License
+Classifier: Operating System :: OS Independent
+Requires-Python: >=3.6
+Description-Content-Type: text/markdown
+License-File: LICENSE
+Requires-Dist: agent-framework
+Requires-Dist: agent-framework-ag-ui
+Requires-Dist: openai
+Requires-Dist: mem0ai
+Requires-Dist: chromadb
+Requires-Dist: fastapi
+Requires-Dist: uvicorn
+Requires-Dist: azure-identity
+Dynamic: author
+Dynamic: author-email
+Dynamic: classifier
+Dynamic: description
+Dynamic: description-content-type
+Dynamic: home-page
+Dynamic: license-file
+Dynamic: requires-dist
+Dynamic: requires-python
+Dynamic: summary
+
+# NanoClaw
+
+NanoClaw是一个Python项目，用于[项目描述]。
+
+## 功能特性
+
+- 特性1
+- 特性2
+- 特性3
+
+## 安装
+
+```bash
+pip install -e .
+```
+
+## 使用示例
+
+```python
+from nanoclaw import NanoClaw
+
+# 使用示例
+```
+
+## 文档
+
+详细文档请查看 [docs](docs/) 目录。
+
+## 测试
+
+运行测试：
+
+```bash
+pytest
+```
+
+## 贡献
+
+欢迎贡献代码！请查看 [CONTRIBUTING.md](CONTRIBUTING.md) 了解贡献指南。
+
+## 许可证
+
+本项目采用 [MIT License](LICENSE)。

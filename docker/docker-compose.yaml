@@ -1,0 +1,131 @@
+version: '3.8'
+
+services:
+  # API 服务
+  nanoclaw-api:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    command: python -m nanoclaw.api
+    ports:
+      - "8000:8000"
+    environment:
+      - AZURE_OPENAI_ENDPOINT=${AZURE_OPENAI_ENDPOINT}
+      - AZURE_OPENAI_DEPLOYMENT_NAME=${AZURE_OPENAI_DEPLOYMENT_NAME}
+      - NANOCLAW_DEBUG=true
+      - NANOCLAW_LOG_LEVEL=DEBUG
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4317
+    volumes:
+      - ../nanoclaw:/app/nanoclaw
+      - ./data:/app/data
+    depends_on:
+      nanoclaw-sandbox:
+        condition: service_started
+      nanoclaw-memory:
+        condition: service_started
+    networks:
+      - nanoclaw-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    restart: unless-stopped
+
+  # AG-UI 服务
+  nanoclaw-agui:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    command: python -m nanoclaw.agui.server
+    ports:
+      - "8888:8888"
+    environment:
+      - AZURE_OPENAI_ENDPOINT=${AZURE_OPENAI_ENDPOINT}
+      - AZURE_OPENAI_DEPLOYMENT_NAME=${AZURE_OPENAI_DEPLOYMENT_NAME}
+      - NANOCLAW_DEBUG=true
+    volumes:
+      - ../nanoclaw:/app/nanoclaw
+    depends_on:
+      nanoclaw-api:
+        condition: service_healthy
+    networks:
+      - nanoclaw-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8888/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    restart: unless-stopped
+
+  # 沙箱服务
+  nanoclaw-sandbox:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    command: python -m nanoclaw.sandbox
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./sandbox-data:/app/sandbox-data
+    environment:
+      - DOCKER_HOST=unix:///var/run/docker.sock
+      - SANDBOX_MEMORY_LIMIT=512m
+      - SANDBOX_CPU_LIMIT=0.5
+    networks:
+      - nanoclaw-network
+    privileged: false
+    restart: unless-stopped
+
+  # 记忆存储服务 (Chroma)
+  nanoclaw-memory:
+    image: chromadb/chroma:latest
+    ports:
+      - "8001:8000"
+    volumes:
+      - ./chroma-data:/chroma/chroma
+    environment:
+      - IS_PERSISTENT=TRUE
+      - ANONYMIZED_TELEMETRY=FALSE
+    networks:
+      - nanoclaw-network
+    restart: unless-stopped
+
+  # OpenTelemetry 收集器
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:latest
+    command: ["--config=/etc/otel-collector-config.yaml"]
+    volumes:
+      - ./otel-collector-config.yaml:/etc/otel-collector-config.yaml
+    ports:
+      - "4317:4317"
+      - "4318:4318"
+      - "8888:8888"
+      - "8889:8889"
+    networks:
+      - nanoclaw-network
+    restart: unless-stopped
+
+  # Redis 缓存 (可选)
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - ./redis-data:/data
+    command: redis-server --appendonly yes
+    networks:
+      - nanoclaw-network
+    restart: unless-stopped
+
+# 数据卷
+volumes:
+  nanoclaw-data:
+  chroma-data:
+  sandbox-data:
+  redis-data:
+
+# 网络
+networks:
+  nanoclaw-network:
+    driver: bridge
